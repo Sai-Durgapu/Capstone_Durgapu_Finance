@@ -1,0 +1,73 @@
+@model FinanceBilling.Web.Controllers.EditUserRoleViewModel
+
+@{
+    ViewData["Title"] = "Change User Role";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var roles = ViewBag.Roles as List<string> ?? new List<string>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="fw-bold mb-1">Change User Role</h4>
+                <p class="text-muted small mb-0">Modify access permissions for @Model.FullName (@Model.Email)</p>
+            </div>
+            <a href="/User" class="btn btn-secondary-custom d-inline-flex align-items-center gap-2">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+
+        <div class="card-enterprise">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-shield-check text-warning fs-5"></i>
+                <span class="fw-semibold">Role Allocation</span>
+            </div>
+            <div class="card-body">
+                <form method="post" action="@Url.Action("EditRole")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="UserId" />
+                    <input type="hidden" asp-for="Email" />
+                    <input type="hidden" asp-for="FullName" />
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger p-3 small mb-4" role="alert">
+                            @Html.ValidationSummary(false, "", new { @class = "mb-0 list-unstyled" })
+                        </div>
+                    }
+
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2">
+                            <span class="d-block text-muted small text-uppercase fw-bold">User Name</span>
+                            <span class="fw-semibold text-dark">@Model.FullName</span>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <span class="d-block text-muted small text-uppercase fw-bold">Current Security Role</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 text-uppercase fw-bold" style="font-size: 10px; padding: 3px 8px;">@Model.CurrentRole</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-muted">New Security Role</label>
+                        <select asp-for="NewRole" class="form-select" required style="font-size: 14.5px; padding: 10px;">
+                            <option value="">-- Select New Role --</option>
+                            @foreach (var role in roles)
+                            {
+                                <option value="@role">@role</option>
+                            }
+                        </select>
+                        <span asp-validation-for="NewRole" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
+                        <a href="/User" class="btn btn-secondary-custom py-2 px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary-custom py-2 px-4 d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

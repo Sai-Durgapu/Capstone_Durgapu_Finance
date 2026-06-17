@@ -1,0 +1,97 @@
+@model FinanceBilling.Web.Models.CustomerViewModel
+
+@{
+    ViewData["Title"] = "Customer Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var invoices = ViewBag.Invoices as List<FinanceBilling.Web.Models.InvoiceViewModel> ?? new List<FinanceBilling.Web.Models.InvoiceViewModel>();
+}
+
+<div class="mb-4">
+    <a href="@Url.Action("Index")" class="text-decoration-none text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left"></i> Back to Customers
+    </a>
+    <div class="d-flex align-items-center justify-content-between mt-2">
+        <div>
+            <h3 class="fw-bold mb-0 text-dark">@Model.Name</h3>
+            <span class="badge bg-secondary">@Model.CustomerCode</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-secondary-custom d-flex align-items-center gap-2">
+                <i class="bi bi-pencil"></i> Edit Details
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Customer Profile info -->
+    <div class="col-md-4">
+        <div class="card-enterprise">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Contact & Address</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="small text-muted d-block fw-semibold text-uppercase">Email</label>
+                    <span class="text-dark">@Model.Email</span>
+                </div>
+                <div class="mb-3">
+                    <label class="small text-muted d-block fw-semibold text-uppercase">Phone</label>
+                    <span class="text-dark">@(string.IsNullOrEmpty(Model.Phone) ? "N/A" : Model.Phone)</span>
+                </div>
+                <div class="mb-0">
+                    <label class="small text-muted d-block fw-semibold text-uppercase">Address</label>
+                    <p class="text-dark mb-0 whitespace-pre-line">@(string.IsNullOrEmpty(Model.Address) ? "N/A" : Model.Address)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice history list -->
+    <div class="col-md-8">
+        <div class="card-enterprise">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Invoice History</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-enterprise align-middle">
+                    <thead>
+                        <tr>
+                            <th>Invoice Number</th>
+                            <th>Invoice Date</th>
+                            <th>Due Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (invoices.Any())
+                        {
+                            @foreach (var inv in invoices)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-primary">@inv.InvoiceNumber</td>
+                                    <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                                    <td>@inv.DueDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="fw-bold text-dark">@inv.Amount.ToString("C2")</td>
+                                    <td>
+                                        <span class="badge-status @inv.StatusDisplay.ToLower()">@inv.StatusDisplay</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-file-earmark fs-2 d-block mb-2"></i>
+                                    No invoice records found for this customer.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

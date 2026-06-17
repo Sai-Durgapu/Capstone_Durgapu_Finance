@@ -1,0 +1,224 @@
+@model FinanceBilling.Web.Models.AnalyticsViewModel
+
+@{
+    ViewData["Title"] = "Analytics";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- Title -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h3 class="fw-bold mb-0 text-dark">Revenue Intelligence</h3>
+        <p class="text-muted mb-0" style="font-size: 13.5px;">Advanced analytics, yearly billing profiles, and customer ranking statistics.</p>
+    </div>
+    <div class="card-stats py-2 px-3 border bg-white d-flex align-items-center gap-2">
+        <span class="text-muted small fw-semibold text-uppercase">Growth (MoM):</span>
+        @if (Model.RevenueGrowthPercentage >= 0)
+        {
+            <span class="text-success fw-bold"><i class="bi bi-arrow-up-right me-1"></i>+@Model.RevenueGrowthPercentage%</span>
+        }
+        else
+        {
+            <span class="text-danger fw-bold"><i class="bi bi-arrow-down-left me-1"></i>@Model.RevenueGrowthPercentage%</span>
+        }
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-4 mb-4">
+    <!-- Monthly Billing Distribution -->
+    <div class="col-lg-8">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Monthly Collected Revenue History</span>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyBarChart" style="max-height: 280px;"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Payment Methods Breakdown -->
+    <div class="col-lg-4">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Collections by Method</span>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="methodDonutChart" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Top Customer Rankings -->
+    <div class="col-lg-8">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Customer Revenue Rankings</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-enterprise align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Rank</th>
+                            <th>Customer Code</th>
+                            <th>Customer Name</th>
+                            <th class="text-center">Invoice Count</th>
+                            <th class="text-end">Total Revenue Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.CustomerRevenueRanking.Any())
+                        {
+                            int rank = 1;
+                            @foreach (var cust in Model.CustomerRevenueRanking)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (rank == 1)
+                                        {
+                                            <span class="badge bg-warning text-dark px-2"><i class="bi bi-trophy-fill me-1"></i>1st</span>
+                                        }
+                                        else if (rank == 2)
+                                        {
+                                            <span class="badge bg-secondary text-white px-2">2nd</span>
+                                        }
+                                        else if (rank == 3)
+                                        {
+                                            <span class="badge bg-light text-dark border px-2">3rd</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fw-semibold ps-2">#@rank</span>
+                                        }
+                                    </td>
+                                    <td class="fw-semibold text-primary">@cust.CustomerCode</td>
+                                    <td class="fw-bold">@cust.CustomerName</td>
+                                    <td class="text-center">@cust.InvoiceCount</td>
+                                    <td class="fw-bold text-dark text-end">@cust.TotalPaid.ToString("C2")</td>
+                                </tr>
+                                rank++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No collections recorded.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yearly Revenue Overview -->
+    <div class="col-lg-4">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Yearly Total Revenues</span>
+            </div>
+            <div class="card-body">
+                @if (Model.YearlyRevenue.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var yr in Model.YearlyRevenue)
+                        {
+                            <div class="border rounded p-3 bg-light bg-opacity-50">
+                                <span class="text-muted small fw-semibold">Fiscal Year</span>
+                                <div class="d-flex align-items-center justify-content-between mt-1">
+                                    <h5 class="fw-bold text-dark mb-0">@yr.Year</h5>
+                                    <h5 class="fw-bold text-success mb-0">@yr.Amount.ToString("C2")</h5>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center py-4">No yearly records.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Monthly Bar Chart
+            var monthlyCtx = document.getElementById('monthlyBarChart').getContext('2d');
+            var monthlyLabels = @Html.Raw(Json.Serialize(Model.MonthlyRevenue.Select(m => m.YearMonth)));
+            var monthlyData = @Html.Raw(Json.Serialize(Model.MonthlyRevenue.Select(m => m.Amount)));
+
+            new Chart(monthlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: monthlyLabels,
+                    datasets: [{
+                        label: 'Monthly Collections',
+                        data: monthlyData,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 6,
+                        hoverBackgroundColor: '#2563eb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Inter', size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 11 } }
+                        }
+                    }
+                }
+            });
+
+            // Payment Methods Donut Chart
+            var methodCtx = document.getElementById('methodDonutChart').getContext('2d');
+            var methodLabels = @Html.Raw(Json.Serialize(Model.PaymentMethodTrends.Select(t => t.PaymentMethod)));
+            var methodData = @Html.Raw(Json.Serialize(Model.PaymentMethodTrends.Select(t => t.TotalAmount)));
+
+            var palette = ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
+
+            new Chart(methodCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: methodLabels,
+                    datasets: [{
+                        data: methodData,
+                        backgroundColor: palette.slice(0, methodLabels.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 12,
+                                font: { family: 'Inter', size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+}

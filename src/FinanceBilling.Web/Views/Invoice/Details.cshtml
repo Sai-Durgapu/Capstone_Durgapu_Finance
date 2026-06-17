@@ -1,0 +1,175 @@
+@model FinanceBilling.Web.Models.InvoiceViewModel
+
+@{
+    ViewData["Title"] = $"Invoice #{Model.InvoiceNumber}";
+    var payments = ViewBag.Payments as List<FinanceBilling.Web.Models.PaymentViewModel> ?? new List<FinanceBilling.Web.Models.PaymentViewModel>();
+    var totalPaid = payments.Sum(p => p.AmountPaid);
+    var outstanding = Model.Amount - totalPaid;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <nav aria-label="breadcrumb" class="d-print-none">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/Dashboard" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Invoice" class="text-decoration-none">Invoices</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Details</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center justify-content-between mb-4 d-print-none">
+            <div>
+                <h4 class="fw-bold mb-1">Invoice Details</h4>
+                <p class="text-muted small mb-0">Overview and payment ledger for Invoice #@Model.InvoiceNumber</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button onclick="window.print()" class="btn btn-secondary-custom d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-printer"></i> Print Invoice
+                </button>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <a href="/Invoice/Edit/@Model.Id" class="btn btn-primary-custom d-inline-flex align-items-center gap-2 bg-warning border-0">
+                        <i class="bi bi-pencil-square"></i> Edit
+                    </a>
+                }
+                <a href="/Invoice" class="btn btn-secondary-custom d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+            </div>
+        </div>
+
+        <div class="card-enterprise p-4 mb-4">
+            <!-- Branding Header -->
+            <div class="row border-bottom pb-4 mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-wallet2 text-primary fs-3"></i>
+                        <h4 class="fw-bold mb-0">DurgapuFinance</h4>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Billing Intelligence Platform<br />
+                        support@durgapufinance.com<br />
+                        +91 9390166666
+                    </p>
+                </div>
+                <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                    <h5 class="fw-bold text-muted text-uppercase mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Invoice Code</h5>
+                    <h3 class="fw-bold mb-2 text-primary">#@Model.InvoiceNumber</h3>
+                    <span class="badge-status @Model.StatusDisplay.ToLower()">@Model.StatusDisplay</span>
+                </div>
+            </div>
+
+            <!-- Client & Date Grid -->
+            <div class="row mb-4">
+                <div class="col-sm-6">
+                    <h6 class="fw-bold text-muted small text-uppercase mb-2">Billed To:</h6>
+                    <h5 class="fw-bold text-dark mb-1">@Model.CustomerName</h5>
+                    <p class="text-muted small mb-0">
+                        Customer ID: #@Model.CustomerId
+                    </p>
+                </div>
+                <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                    <div class="row">
+                        <div class="col-6 col-sm-12 mb-2">
+                            <span class="d-block text-muted small text-uppercase fw-bold">Date Issued:</span>
+                            <span class="fw-medium">@Model.InvoiceDate.ToString("MMMM dd, yyyy")</span>
+                        </div>
+                        <div class="col-6 col-sm-12">
+                            <span class="d-block text-muted small text-uppercase fw-bold">Due Date:</span>
+                            <span class="fw-medium text-danger">@Model.DueDate.ToString("MMMM dd, yyyy")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Item Breakdown Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-enterprise border">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th class="text-end">Billing Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">Enterprise Software Licensing & Consulting services</div>
+                                <small class="text-muted">Direct business solutions billing for month of @Model.InvoiceDate.ToString("MMMM yyyy")</small>
+                            </td>
+                            <td class="text-end fw-bold text-dark fs-5">@Model.Amount.ToString("C2")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals Card Grid -->
+            <div class="row justify-content-end">
+                <div class="col-md-5">
+                    <div class="card bg-light p-3 border-0">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Total Invoiced:</span>
+                            <strong class="text-dark">@Model.Amount.ToString("C2")</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Total Paid:</span>
+                            <strong class="text-success">@totalPaid.ToString("C2")</strong>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold text-dark">Outstanding Balance:</span>
+                            <strong class="text-danger fs-5">@outstanding.ToString("C2")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Ledgers Card -->
+        <div class="card-enterprise">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-receipt text-success fs-5"></i>
+                <span class="fw-semibold">Payment History Ledger</span>
+            </div>
+            <div class="card-body p-0">
+                @if (payments.Count > 0)
+                {
+                    <div class="table-responsive">
+                        <table class="table table-enterprise mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Transaction Ref</th>
+                                    <th>Payment Date</th>
+                                    <th>Method</th>
+                                    <th class="text-end">Amount Paid</th>
+                                    <th class="d-print-none"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var payment in payments)
+                                {
+                                    <tr>
+                                        <td><code class="fw-semibold text-primary">@payment.TransactionReference</code></td>
+                                        <td>@payment.PaymentDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td>@payment.PaymentMethod</td>
+                                        <td class="text-end fw-bold text-success">@payment.AmountPaid.ToString("C2")</td>
+                                        <td class="text-end d-print-none">
+                                            <a href="/Payment/Details/@payment.Id" class="btn btn-sm btn-secondary-custom">View Receipt</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-info-circle fs-3 mb-2 d-block"></i>
+                        No payments have been recorded against this invoice yet.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

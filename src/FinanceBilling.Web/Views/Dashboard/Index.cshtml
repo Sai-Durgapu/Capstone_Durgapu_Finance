@@ -1,0 +1,355 @@
+@model FinanceBilling.Web.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- Welcome Section -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h3 class="fw-bold mb-0 text-dark">Financial Overview</h3>
+        <p class="text-muted mb-0" style="font-size: 13.5px;">Real-time billing analytics, collections monitoring, and revenue summaries.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Report/Customer" class="btn btn-secondary-custom d-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-bar-graph"></i> Generate Reports
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="row g-3 mb-4">
+    <!-- Card 1 -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-stats d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted d-block small fw-bold text-uppercase mb-1">Customers</span>
+                <h3 class="fw-bold text-dark mb-0">@Model.TotalCustomers</h3>
+            </div>
+            <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-3">
+                <i class="bi bi-people fs-4"></i>
+            </div>
+        </div>
+    </div>
+    <!-- Card 2 -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-stats d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted d-block small fw-bold text-uppercase mb-1">Total Revenue</span>
+                <h3 class="fw-bold text-dark mb-0">@Model.TotalRevenue.ToString("C2")</h3>
+            </div>
+            <div class="bg-success bg-opacity-10 text-success p-3 rounded-3">
+                <i class="bi bi-currency-rupee fs-4"></i>
+            </div>
+        </div>
+    </div>
+    <!-- Card 3 -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-stats d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted d-block small fw-bold text-uppercase mb-1">Total Collections</span>
+                <h3 class="fw-bold text-dark mb-0">@((Model.TotalRevenue - Model.PendingRevenue).ToString("C2"))</h3>
+            </div>
+            <div class="bg-info bg-opacity-10 text-info p-3 rounded-3">
+                <i class="bi bi-wallet2 fs-4"></i>
+            </div>
+        </div>
+    </div>
+    <!-- Card 4 -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-stats d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted d-block small fw-bold text-uppercase mb-1">Pending Balance</span>
+                <h3 class="fw-bold text-danger mb-0">@Model.PendingRevenue.ToString("C2")</h3>
+            </div>
+            <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-3">
+                <i class="bi bi-clock-history fs-4"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Metrics Bar -->
+<div class="row g-3 mb-4">
+    <!-- Paid Invoices -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-enterprise p-3 d-flex align-items-center gap-3">
+            <div class="p-2 bg-light rounded text-success"><i class="bi bi-file-earmark-check fs-4"></i></div>
+            <div>
+                <span class="text-muted small d-block">Paid Invoices</span>
+                <span class="fw-bold text-success fs-5">@Model.PaidInvoices</span>
+            </div>
+        </div>
+    </div>
+    <!-- Unpaid Invoices -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-enterprise p-3 d-flex align-items-center gap-3">
+            <div class="p-2 bg-light rounded text-warning"><i class="bi bi-file-earmark-text fs-4"></i></div>
+            <div>
+                <span class="text-muted small d-block">Unpaid Invoices</span>
+                <span class="fw-bold text-warning fs-5">@Model.UnpaidInvoices</span>
+            </div>
+        </div>
+    </div>
+    <!-- Overdue Invoices -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-enterprise p-3 d-flex align-items-center gap-3">
+            <div class="p-2 bg-light rounded text-danger"><i class="bi bi-exclamation-octagon fs-4"></i></div>
+            <div>
+                <span class="text-muted small d-block">Overdue Invoices</span>
+                <span class="fw-bold text-danger fs-5">@Model.OverdueInvoices</span>
+            </div>
+        </div>
+    </div>
+    <!-- Total Invoices -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-enterprise p-3 d-flex align-items-center gap-3">
+            <div class="p-2 bg-light rounded text-primary"><i class="bi bi-calculator fs-4"></i></div>
+            <div>
+                <span class="text-muted small d-block">Total Invoices</span>
+                <span class="fw-bold text-primary fs-5">@Model.TotalInvoices</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold">Revenue Collection Trends</span>
+                <small class="text-muted">Last 6 Months</small>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" style="max-height: 280px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Invoices Status Mix</span>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="statusChart" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions Lists -->
+<div class="row g-4">
+    <!-- Recent Invoices -->
+    <div class="col-xl-6">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold">Recent Invoices</span>
+                <a href="/Invoice" class="text-decoration-none small text-primary fw-semibold">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-enterprise align-middle">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentInvoices.Any())
+                        {
+                            @foreach (var inv in Model.RecentInvoices)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-primary">@inv.InvoiceNumber</td>
+                                    <td class="fw-bold">@inv.CustomerName</td>
+                                    <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="fw-semibold">@inv.Amount.ToString("C2")</td>
+                                    <td>
+                                        <span class="badge-status @inv.StatusDisplay.ToLower()">@inv.StatusDisplay</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No invoices found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="col-xl-6">
+        <div class="card-enterprise h-100">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold">Recent Collections</span>
+                <a href="/Payment" class="text-decoration-none small text-primary fw-semibold">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-enterprise align-middle">
+                    <thead>
+                        <tr>
+                            <th>Ref / Method</th>
+                            <th>Customer</th>
+                            <th>Invoice #</th>
+                            <th>Date</th>
+                            <th>Amount Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentPayments.Any())
+                        {
+                            @foreach (var pay in Model.RecentPayments)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="d-block fw-semibold">@pay.TransactionReference</span>
+                                        <small class="text-muted text-uppercase" style="font-size: 10px;">@pay.PaymentMethod</small>
+                                    </td>
+                                    <td class="fw-bold">@pay.CustomerName</td>
+                                    <td class="fw-semibold text-primary">@pay.InvoiceNumber</td>
+                                    <td>@pay.PaymentDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="fw-bold text-success">@pay.AmountPaid.ToString("C2")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No payments found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let trendChart, statusChart;
+            
+            function renderCharts() {
+                const isDark = document.documentElement.classList.contains('dark-mode');
+                const textColor = isDark ? '#f3f4f6' : '#1e293b';
+                const mutedColor = isDark ? '#9ca3af' : '#64748b';
+                const gridColor = isDark ? '#1f2937' : '#f1f5f9';
+                const borderColor = isDark ? '#111827' : '#ffffff';
+
+                // Trend Line Chart
+                var trendCtx = document.getElementById('trendChart').getContext('2d');
+                if (trendChart) trendChart.destroy();
+                
+                var trendLabels = @Html.Raw(Json.Serialize(Model.RevenueTrends.Select(t => t.MonthName)));
+                var trendData = @Html.Raw(Json.Serialize(Model.RevenueTrends.Select(t => t.Revenue)));
+                
+                trendChart = new Chart(trendCtx, {
+                    type: 'line',
+                    data: {
+                        labels: trendLabels,
+                        datasets: [{
+                            label: 'Collected Amount',
+                            data: trendData,
+                            borderColor: '#2563eb',
+                            backgroundColor: isDark ? 'rgba(37, 99, 235, 0.15)' : 'rgba(37, 99, 235, 0.05)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.3,
+                            pointBackgroundColor: '#2563eb',
+                            pointBorderColor: borderColor,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: { 
+                                    color: mutedColor,
+                                    font: { family: 'Inter', size: 11 } 
+                                }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { 
+                                    color: mutedColor,
+                                    font: { family: 'Inter', size: 11 } 
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Invoice Status Pie Chart
+                var statusCtx = document.getElementById('statusChart').getContext('2d');
+                if (statusChart) statusChart.destroy();
+
+                var statusLabels = @Html.Raw(Json.Serialize(Model.InvoiceStatusDistribution.Select(s => s.Status)));
+                var statusData = @Html.Raw(Json.Serialize(Model.InvoiceStatusDistribution.Select(s => s.Count)));
+                
+                var colorsMap = {
+                    'Pending': '#3b82f6',
+                    'PartiallyPaid': '#eab308',
+                    'Paid': '#22c55e',
+                    'Cancelled': '#64748b',
+                    'Overdue': '#ef4444'
+                };
+                
+                var statusColors = statusLabels.map(label => colorsMap[label] || '#94a3b8');
+
+                statusChart = new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: statusLabels,
+                        datasets: [{
+                            data: statusData,
+                            backgroundColor: statusColors,
+                            borderWidth: 2,
+                            borderColor: borderColor
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    boxWidth: 12,
+                                    padding: 15,
+                                    color: textColor,
+                                    font: { family: 'Inter', size: 11 }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderCharts();
+
+            window.addEventListener('themeChanged', () => {
+                renderCharts();
+            });
+        });
+    </script>
+}

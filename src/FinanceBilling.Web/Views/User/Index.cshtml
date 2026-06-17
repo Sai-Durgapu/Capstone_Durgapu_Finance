@@ -1,0 +1,151 @@
+@model IEnumerable<FinanceBilling.Web.Controllers.UserListViewModel>
+
+@{
+    ViewData["Title"] = "User Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var organizationUsers = Model.Where(u => !u.Roles.Contains("Customer") || (u.Roles.Contains("Customer") && u.CustomerType == "Organization")).ToList();
+    var individualUsers = Model.Where(u => u.Roles.Contains("Customer") && u.CustomerType == "Individual").ToList();
+
+    async Task RenderUserTable(IEnumerable<FinanceBilling.Web.Controllers.UserListViewModel> usersList)
+    {
+        <div class="table-responsive">
+            <table class="table table-enterprise align-middle">
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Email Address</th>
+                        <th>Assigned Role</th>
+                        <th>Access Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (usersList != null && usersList.Any())
+                    {
+                        @foreach (var user in usersList)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar shadow-sm small" style="width:30px; height:30px; font-size:12px;">
+                                            @(user.FullName.Length > 0 ? user.FullName.Substring(0,1).ToUpper() : "U")
+                                        </div>
+                                        <span class="fw-semibold">@user.FullName</span>
+                                    </div>
+                                </td>
+                                <td>@user.Email</td>
+                                <td>
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 text-uppercase fw-bold me-1" style="font-size: 10px; padding: 3px 8px;">@role</span>
+                                    }
+                                    @if (user.Roles.Contains("Customer"))
+                                    {
+                                        @if (user.CustomerType == "Organization")
+                                        {
+                                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-10 text-uppercase fw-bold" style="font-size: 10px; padding: 3px 8px;">Organization</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-10 text-uppercase fw-bold" style="font-size: 10px; padding: 3px 8px;">Individual</span>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-10 fw-bold" style="font-size: 10px; padding: 3px 8px;">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-bold" style="font-size: 10px; padding: 3px 8px;">Deactivated</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a href="@Url.Action("EditRole", new { id = user.Id })" class="btn btn-sm btn-secondary-custom d-flex align-items-center gap-1 text-warning" title="Edit Role">
+                                            <i class="bi bi-shield-check"></i> Change Role
+                                        </a>
+                                        <form method="post" action="@Url.Action("ToggleStatus", new { id = user.Id })" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            @if (user.IsActive)
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-secondary-custom text-danger d-flex align-items-center gap-1" title="Deactivate User">
+                                                    <i class="bi bi-person-x"></i> Deactivate
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-secondary-custom text-success d-flex align-items-center gap-1" title="Activate User">
+                                                    <i class="bi bi-person-check"></i> Activate
+                                                </button>
+                                            }
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-1 d-block mb-3"></i>
+                                No users found in this category.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h3 class="fw-bold mb-0 text-dark">User Management</h3>
+        <p class="text-muted mb-0" style="font-size: 13.5px;">Administrate system access permissions, change member roles and toggle active status.</p>
+    </div>
+    <a href="@Url.Action("Create")" class="btn btn-primary-custom d-flex align-items-center gap-2">
+        <i class="bi bi-person-plus"></i> Add User
+    </a>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show p-3 mb-4 small" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Tabs Navigation -->
+<ul class="nav nav-pills mb-4 gap-2" id="userTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active py-2 px-4 fw-semibold" id="org-tab" data-bs-toggle="tab" data-bs-target="#org" type="button" role="tab" aria-controls="org" aria-selected="true">
+            <i class="bi bi-building me-1"></i> Organization Accounts (@organizationUsers.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link py-2 px-4 fw-semibold" id="ind-tab" data-bs-toggle="tab" data-bs-target="#ind" type="button" role="tab" aria-controls="ind" aria-selected="false">
+            <i class="bi bi-person me-1"></i> Individual Customers (@individualUsers.Count)
+        </button>
+    </li>
+</ul>
+
+<!-- Tabs Content -->
+<div class="tab-content" id="userTabsContent">
+    <!-- Organization Tab -->
+    <div class="tab-pane fade show active" id="org" role="tabpanel" aria-labelledby="org-tab">
+        <div class="card-enterprise">
+            @{ await RenderUserTable(organizationUsers); }
+        </div>
+    </div>
+    <!-- Individual Tab -->
+    <div class="tab-pane fade" id="ind" role="tabpanel" aria-labelledby="ind-tab">
+        <div class="card-enterprise">
+            @{ await RenderUserTable(individualUsers); }
+        </div>
+    </div>
+</div>

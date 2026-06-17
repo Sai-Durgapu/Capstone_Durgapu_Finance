@@ -1,0 +1,44 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.Web
+    restart: on-failure
+    ports:
+      - "5077:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Server=sqlserver,1433;Database=FinanceBillingDb;User Id=sa;Password=Your_password123;TrustServerCertificate=True
+      ApiSettings__BaseUrl: http://api:8080
+    depends_on:
+      - sqlserver
+      - api
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: on-failure
+    ports:
+      - "5176:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Server=sqlserver,1433;Database=FinanceBillingDb;User Id=sa;Password=Your_password123;TrustServerCertificate=True
+      Jwt__Key: ThisIsMyVeryStrongSecretKey12345
+      Jwt__Issuer: FinanceBillingAPI
+      Jwt__Audience: FinanceBillingClient
+    depends_on:
+      - sqlserver
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Your_password123
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+
+volumes:
+  sql-data:

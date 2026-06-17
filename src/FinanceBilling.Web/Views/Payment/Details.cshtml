@@ -1,0 +1,87 @@
+@model FinanceBilling.Web.Models.PaymentViewModel
+
+@{
+    ViewData["Title"] = $"Receipt #{Model.TransactionReference}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="d-print-none">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/Dashboard" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Payment" class="text-decoration-none">Payments</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Details</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center justify-content-between mb-4 d-print-none">
+            <div>
+                <h4 class="fw-bold mb-1">Payment Receipt</h4>
+                <p class="text-muted small mb-0">Detailed transaction breakdown for reference #@Model.TransactionReference</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="@Url.Action("ExportReceiptPdf", "Payment", new { id = Model.Id })" class="btn btn-primary-custom d-inline-flex align-items-center gap-2 text-white">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                </a>
+                <button type="button" onclick="window.print();" class="btn btn-secondary-custom d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-printer"></i> Print Receipt
+                </button>
+                <a href="/Payment" class="btn btn-secondary-custom d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+
+        <div class="card-enterprise p-5">
+            <!-- Receipt Header -->
+            <div class="text-center border-bottom pb-4 mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center p-3 bg-success bg-opacity-10 text-success rounded-circle mb-3">
+                    <i class="bi bi-shield-check fs-1"></i>
+                </div>
+                <h3 class="fw-bold mb-1 text-dark">Payment Confirmed</h3>
+                <p class="text-muted small mb-0">Transaction processed successfully</p>
+            </div>
+
+            <!-- Receipt Info Fields -->
+            <div class="row mb-4">
+                <div class="col-6 mb-3">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Transaction Reference</span>
+                    <strong class="text-dark fs-5"><code class="text-primary">@Model.TransactionReference</code></strong>
+                </div>
+                <div class="col-6 mb-3 text-end">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Date Received</span>
+                    <strong class="text-dark">@Model.PaymentDate.ToString("MMMM dd, yyyy HH:mm")</strong>
+                </div>
+                <div class="col-6 mb-3">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Billed Client</span>
+                    <strong class="text-dark">@Model.CustomerName</strong>
+                </div>
+                <div class="col-6 mb-3 text-end">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Associated Invoice</span>
+                    <a href="/Invoice/Details/@Model.InvoiceId" class="text-decoration-none fw-semibold">#@Model.InvoiceNumber</a>
+                </div>
+                <div class="col-6">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Method Used</span>
+                    <strong class="text-dark">@Model.PaymentMethod</strong>
+                </div>
+                <div class="col-6 text-end">
+                    <span class="d-block text-muted small text-uppercase fw-bold">Billing Platform</span>
+                    <strong class="text-muted">DurgapuFinance</strong>
+                </div>
+            </div>
+
+            <!-- Amount Banner -->
+            <div class="card bg-success bg-opacity-10 text-success border-0 p-4 text-center">
+                <span class="text-uppercase small fw-bold tracking-wide d-block mb-1">Total Amount Paid</span>
+                <h1 class="fw-bold mb-0 text-success">@Model.AmountPaid.ToString("C2")</h1>
+            </div>
+
+            <div class="text-center mt-5 d-print-none">
+                <p class="text-muted small mb-0">
+                    For support queries regarding this transaction, contact billing support at <br />
+                    <a href="mailto:support@durgapufinance.com" class="text-decoration-none">support@durgapufinance.com</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

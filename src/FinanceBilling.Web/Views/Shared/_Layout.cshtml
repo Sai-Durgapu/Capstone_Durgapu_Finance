@@ -1,0 +1,609 @@
+@using FinanceBilling.Application.Interfaces.Repositories
+@using Microsoft.EntityFrameworkCore
+@inject ICustomerRepository CustomerRepository
+@inject FinanceBilling.Infrastructure.Data.FinanceDbContext DbContext
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DurgapuFinance</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Site CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Pre-load theme helper to prevent flashing -->
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'light';
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <!-- Global search seed data -->
+    <script>
+        const globalSearchData = {
+            customers: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                DbContext.Customers
+                    .Where(c => !c.IsDeleted)
+                    .Select(c => new { id = c.Id, name = c.Name, email = c.Email })
+                    .ToList()
+            )),
+            invoices: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                DbContext.Invoices
+                    .Where(i => !i.IsDeleted)
+                    .Include(i => i.Customer)
+                    .Select(i => new { 
+                        id = i.Id, 
+                        number = i.InvoiceNumber, 
+                        customer = i.Customer != null ? i.Customer.Name : "N/A", 
+                        amount = i.Amount 
+                    })
+                    .ToList()
+            )),
+            navigation: [
+                { name: "Main Dashboard", url: "/Dashboard", icon: "speedometer2" },
+                { name: "Customers List", url: "/Customer", icon: "people" },
+                { name: "Invoices List", url: "/Invoice", icon: "file-earmark-ruled" },
+                { name: "Payments List", url: "/Payment", icon: "credit-card" },
+                { name: "Analytics Dashboard", url: "/Analytics", icon: "pie-chart" },
+                { name: "Financial Reports", url: "/Report/Customer", icon: "journal-text" }
+            ]
+        };
+    </script>
+</head>
+<body>
+    <div class="sidebar d-none d-md-flex flex-column">
+        <!-- Brand Logo Block (No Overlap) -->
+        <div class="logo d-flex flex-column align-items-start gap-1 py-4 px-4">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-wallet2 text-primary fs-3"></i>
+                <h5 class="mb-0 fw-bold text-white">DurgapuFinance</h5>
+            </div>
+            <span class="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-10 text-uppercase fw-bold" style="font-size: 8px; letter-spacing: 0.5px; padding: 2.5px 6px; margin-left: 2px;">Billing Intelligence</span>
+        </div>
+
+        <div class="menu-section flex-grow-1">
+            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+            {
+                <span class="menu-title">Main Dashboard</span>
+                <a href="/Dashboard" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <i class="bi bi-speedometer2"></i>
+                    Dashboard
+                </a>
+                <a href="/Customer" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Customer" ? "active" : "")">
+                    <i class="bi bi-people"></i>
+                    Customers
+                </a>
+                <a href="/Invoice" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoice" ? "active" : "")">
+                    <i class="bi bi-file-earmark-ruled"></i>
+                    Invoices
+                </a>
+                <a href="/Payment" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Payment" ? "active" : "")">
+                    <i class="bi bi-credit-card"></i>
+                    Payments
+                </a>
+                <span class="menu-title">Intelligence</span>
+                <a href="/Analytics" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Analytics" ? "active" : "")">
+                    <i class="bi bi-pie-chart"></i>
+                    Analytics
+                </a>
+                <a href="/Report/Customer" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : "")">
+                    <i class="bi bi-journal-text"></i>
+                    Reports
+                </a>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <span class="menu-title">Administration</span>
+                    <a href="/User" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "User" ? "active" : "")">
+                        <i class="bi bi-person-gear"></i>
+                        Users
+                    </a>
+                }
+            }
+            else if (User.IsInRole("Accountant"))
+            {
+                <span class="menu-title">Main Dashboard</span>
+                <a href="/Dashboard" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <i class="bi bi-speedometer2"></i>
+                    Dashboard
+                </a>
+                <a href="/Customer" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Customer" ? "active" : "")">
+                    <i class="bi bi-people"></i>
+                    Customers
+                </a>
+                <a href="/Invoice" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoice" ? "active" : "")">
+                    <i class="bi bi-file-earmark-ruled"></i>
+                    Invoices
+                </a>
+                <a href="/Payment" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Payment" ? "active" : "")">
+                    <i class="bi bi-credit-card"></i>
+                    Payments
+                </a>
+                <span class="menu-title">Intelligence</span>
+                <a href="/Report/Customer" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : "")">
+                    <i class="bi bi-journal-text"></i>
+                    Reports
+                </a>
+            }
+            else if (User.IsInRole("Customer"))
+            {
+                var userEmail = User.Identity?.Name;
+                var customers = await CustomerRepository.GetAllAsync();
+                var customer = customers.FirstOrDefault(c => !c.IsDeleted && c.Email.Equals(userEmail, StringComparison.OrdinalIgnoreCase));
+                
+                <span class="menu-title">Customer Portal</span>
+                <a href="/Invoice" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoice" ? "active" : "")">
+                    <i class="bi bi-file-earmark-ruled"></i>
+                    My Invoices
+                </a>
+                <a href="/Payment" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Payment" ? "active" : "")">
+                    <i class="bi bi-credit-card"></i>
+                    My Payments
+                </a>
+                if (customer != null)
+                {
+                    <a href="/Customer/Details/@customer.Id" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Customer" ? "active" : "")">
+                        <i class="bi bi-person-bounding-box"></i>
+                        Profile
+                    </a>
+                }
+            }
+        </div>
+        <div class="menu-section pb-4">
+            <a href="/Account/Logout" class="text-danger mt-auto">
+                <i class="bi bi-box-arrow-left"></i>
+                Sign Out
+            </a>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <nav class="navbar navbar-expand-md d-md-none navbar-dark bg-dark px-3 py-2 w-100 position-sticky top-0 z-3">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/Dashboard">
+                <i class="bi bi-wallet2 text-primary fs-4"></i>
+                <span class="fw-bold">DurgapuFinance</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mobileMenu">
+                <i class="bi bi-list fs-2 text-white"></i>
+            </button>
+            <div class="collapse navbar-collapse mt-2" id="mobileMenu">
+                <ul class="navbar-nav me-auto mb-2 mb-md-0">
+                    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Customer"><i class="bi bi-people me-2"></i>Customers</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Invoice"><i class="bi bi-file-earmark-ruled me-2"></i>Invoices</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Payment"><i class="bi bi-credit-card me-2"></i>Payments</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Analytics"><i class="bi bi-pie-chart me-2"></i>Analytics</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Report/Customer"><i class="bi bi-journal-text me-2"></i>Reports</a>
+                        </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-light py-2" href="/User"><i class="bi bi-person-gear me-2"></i>Users</a>
+                            </li>
+                        }
+                    }
+                    else if (User.IsInRole("Accountant"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Customer"><i class="bi bi-people me-2"></i>Customers</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Invoice"><i class="bi bi-file-earmark-ruled me-2"></i>Invoices</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Payment"><i class="bi bi-credit-card me-2"></i>Payments</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Report/Customer"><i class="bi bi-journal-text me-2"></i>Reports</a>
+                        </li>
+                    }
+                    else if (User.IsInRole("Customer"))
+                    {
+                        var userEmail = User.Identity?.Name;
+                        var customers = await CustomerRepository.GetAllAsync();
+                        var customer = customers.FirstOrDefault(c => !c.IsDeleted && c.Email.Equals(userEmail, StringComparison.OrdinalIgnoreCase));
+
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Invoice"><i class="bi bi-file-earmark-ruled me-2"></i>My Invoices</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light py-2" href="/Payment"><i class="bi bi-credit-card me-2"></i>My Payments</a>
+                        </li>
+                        if (customer != null)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-light py-2" href="/Customer/Details/@customer.Id"><i class="bi bi-person-bounding-box me-2"></i>Profile</a>
+                            </li>
+                        }
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-wrapper flex-grow-1 d-flex flex-column min-vh-100">
+        <header class="topbar px-4 py-3 d-none d-md-flex align-items-center justify-content-between">
+            <div class="search-box d-flex align-items-center gap-2" id="globalSearchContainer">
+                <i class="bi bi-search text-muted"></i>
+                <input type="text" id="globalSearchInput" placeholder="Search accounts, invoices, reports..." autocomplete="off" />
+                <div class="search-results-dropdown" id="globalSearchResults"></div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <!-- Theme Toggle Button -->
+                <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Theme">
+                    <i class="bi bi-moon-stars fs-5"></i>
+                </button>
+
+                <!-- Notifications Dropdown -->
+                @{
+                    var unreadNotifications = DbContext.Notifications
+                        .Where(n => !n.IsRead && !n.IsDeleted)
+                        .OrderByDescending(n => n.CreatedDate)
+                        .Take(5)
+                        .ToList();
+                    var unreadCount = DbContext.Notifications.Count(n => !n.IsRead && !n.IsDeleted);
+                }
+                <div class="dropdown">
+                    <button class="icon-btn position-relative" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell fs-5"></i>
+                        <span class="position-absolute top-2 start-2 translate-middle badge rounded-pill bg-danger" id="notificationBadge" style="font-size: 8px; padding: 3px 5px; @(unreadCount == 0 ? "display: none;" : "")">@unreadCount</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notification-menu mt-2" aria-labelledby="notificationDropdown">
+                        <div class="notification-header">
+                            <h6>Notifications</h6>
+                            <span class="badge bg-danger rounded-pill" id="notificationHeaderBadge">@unreadCount New</span>
+                        </div>
+                        <div class="notification-list" id="notificationList">
+                            @if (unreadNotifications.Count == 0)
+                            {
+                                <div class="text-center p-3 text-muted small" id="noNotificationsItem">
+                                    No new notifications
+                                </div>
+                            }
+                            else
+                            {
+                                @foreach (var notif in unreadNotifications)
+                                {
+                                    var iconClass = notif.Type == "danger" ? "warning" : notif.Type;
+                                    var iconName = notif.Type == "success" ? "bi-check-circle" : (notif.Type == "danger" ? "bi-exclamation-triangle" : "bi-info-circle");
+                                    <div class="notification-item">
+                                        <div class="notification-icon @iconClass">
+                                            <i class="bi @iconName"></i>
+                                        </div>
+                                        <div class="content">
+                                            <p>@notif.Message</p>
+                                            <small>@notif.CreatedDate.ToString("g")</small>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </div>
+                        <div class="p-2 border-top text-center d-flex justify-content-around">
+                            <a href="#" onclick="clearNotifications(event)" class="text-decoration-none small text-muted fw-medium"><i class="bi bi-check-all"></i> Mark Read</a>
+                            <a href="/Invoice" class="text-decoration-none small text-primary fw-medium">View Invoices</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vr bg-secondary opacity-25"></div>
+                
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    var email = User.Identity.Name ?? "User";
+                    var avatarChar = email.Length > 0 ? email.Substring(0, 1).ToUpper() : "U";
+                    var roleClaim = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "Staff Member";
+                    
+                    <div class="user-profile d-flex align-items-center gap-2">
+                        <div class="avatar shadow-sm">@avatarChar</div>
+                        <div>
+                            <strong class="d-block text-dark fw-semibold" style="font-size: 13.5px; line-height: 1.2; color: var(--text-primary) !important;">@email</strong>
+                            <small class="text-muted text-uppercase fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">@roleClaim</small>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="user-profile d-flex align-items-center gap-2">
+                        <div class="avatar shadow-sm">U</div>
+                        <div>
+                            <strong class="d-block text-dark fw-semibold" style="font-size: 14px; line-height: 1.2; color: var(--text-primary) !important;">Guest User</strong>
+                            <small class="text-muted" style="font-size: 11px;">Anonymous</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </header>
+
+        <main class="content-area container-fluid flex-grow-1 p-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Theme Switcher JavaScript -->
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeBtnIcon = document.querySelector('#themeToggle i');
+            if (html.classList.contains('dark-mode')) {
+                html.classList.remove('dark-mode');
+                localStorage.setItem('theme', 'light');
+                if (themeBtnIcon) {
+                    themeBtnIcon.className = 'bi bi-moon-stars fs-5';
+                }
+            } else {
+                html.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+                if (themeBtnIcon) {
+                    themeBtnIcon.className = 'bi bi-sun fs-5';
+                }
+            }
+            // Dispatch dynamic redraw events for charts
+            window.dispatchEvent(new Event('themeChanged'));
+        }
+
+        // Set button icon on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const html = document.documentElement;
+            const themeBtnIcon = document.querySelector('#themeToggle i');
+            if (themeBtnIcon) {
+                if (html.classList.contains('dark-mode')) {
+                    themeBtnIcon.className = 'bi bi-sun fs-5';
+                } else {
+                    themeBtnIcon.className = 'bi bi-moon-stars fs-5';
+                }
+            }
+        });
+    </script>
+
+    <!-- SignalR & Real-Time Notifications Script -->
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
+    <script>
+        function clearNotifications(event) {
+            if (event) event.preventDefault();
+            fetch('/Account/ClearNotifications', {
+                method: 'POST'
+            }).then(res => {
+                if (res.ok) {
+                    const badge = document.getElementById("notificationBadge");
+                    const headerBadge = document.getElementById("notificationHeaderBadge");
+                    if (badge) {
+                        badge.innerText = "0";
+                        badge.style.display = "none";
+                    }
+                    if (headerBadge) {
+                        headerBadge.innerText = "0 New";
+                    }
+                    const list = document.getElementById("notificationList");
+                    if (list) {
+                        list.innerHTML = '<div class="text-center p-3 text-muted small" id="noNotificationsItem">No new notifications</div>';
+                    }
+                }
+            }).catch(err => console.error("Error clearing notifications:", err));
+        }
+
+        (function() {
+            if (typeof signalR === 'undefined') {
+                console.warn("SignalR library not loaded. Real-time notifications are disabled.");
+                return;
+            }
+            try {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl("/notificationHub")
+                    .configureLogging(signalR.LogLevel.Information)
+                    .build();
+
+                connection.on("ReceiveNotification", function (message, type) {
+                    const notificationList = document.getElementById("notificationList");
+                    const badge = document.getElementById("notificationBadge");
+                    const headerBadge = document.getElementById("notificationHeaderBadge");
+                    const noNotif = document.getElementById("noNotificationsItem");
+
+                    if (noNotif) {
+                        noNotif.remove();
+                    }
+
+                    // Increment count
+                    let count = parseInt(badge ? (badge.innerText || "0") : "0");
+                    count++;
+                    if (badge) {
+                        badge.innerText = count;
+                        badge.style.display = "inline-block";
+                    }
+                    if (headerBadge) {
+                        headerBadge.innerText = count + " New";
+                    }
+
+                    // Create item
+                    const item = document.createElement("div");
+                    item.className = "notification-item";
+                    
+                    let iconClass = type === "danger" ? "warning" : type;
+                    let iconName = type === "success" ? "bi-check-circle" : (type === "danger" ? "bi-exclamation-triangle" : "bi-info-circle");
+                    
+                    item.innerHTML = `
+                        <div class="notification-icon ${iconClass}">
+                            <i class="bi ${iconName}"></i>
+                        </div>
+                        <div class="content">
+                            <p>${message}</p>
+                            <small>Just now</small>
+                        </div>
+                    `;
+                    
+                    if (notificationList) {
+                        notificationList.insertBefore(item, notificationList.firstChild);
+                    }
+
+                    // Play soft notification sound
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioCtx.destination);
+                        oscillator.type = "sine";
+                        oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                        oscillator.start();
+                        oscillator.stop(audioCtx.currentTime + 0.15);
+                    } catch (e) {
+                        // Fail silently if audio blocked
+                    }
+                });
+
+                connection.start().then(function () {
+                    console.log("SignalR Connected.");
+                }).catch(function (err) {
+                    console.error("SignalR Connection Error: ", err.toString());
+                });
+            } catch (err) {
+                console.error("SignalR initialization failed:", err);
+            }
+        })();
+    </script>
+
+    <!-- Global Quick Search System -->
+    <script>
+        (function () {
+            const searchInput = document.getElementById("globalSearchInput");
+            const searchResults = document.getElementById("globalSearchResults");
+
+            if (!searchInput || !searchResults) return;
+
+            // Hide dropdown when clicking outside
+            document.addEventListener("click", function (event) {
+                if (!document.getElementById("globalSearchContainer").contains(event.target)) {
+                    searchResults.style.display = "none";
+                }
+            });
+
+            // Focus handler to show results if query exists
+            searchInput.addEventListener("focus", function () {
+                if (searchInput.value.trim().length > 1) {
+                    performSearch(searchInput.value.trim());
+                }
+            });
+
+            // Keyup / input handler
+            searchInput.addEventListener("input", function () {
+                const query = searchInput.value.trim();
+                if (query.length <= 1) {
+                    searchResults.style.display = "none";
+                    return;
+                }
+                performSearch(query);
+            });
+
+            function performSearch(query) {
+                const q = query.toLowerCase();
+                
+                // 1. Filter Navigation
+                const navMatches = globalSearchData.navigation.filter(item => 
+                    item.name.toLowerCase().includes(q)
+                );
+
+                // 2. Filter Customers
+                const custMatches = globalSearchData.customers.filter(item => 
+                    item.name.toLowerCase().includes(q) || item.email.toLowerCase().includes(q)
+                );
+
+                // 3. Filter Invoices
+                const invMatches = globalSearchData.invoices.filter(item => 
+                    item.number.toLowerCase().includes(q) || (item.customer && item.customer.toLowerCase().includes(q))
+                );
+
+                let html = "";
+
+                // Render Navigation Matches
+                if (navMatches.length > 0) {
+                    html += '<div class="search-section-title">Navigation</div>';
+                    navMatches.forEach(item => {
+                        html += `
+                            <a href="${item.url}" class="search-result-item">
+                                <div class="search-result-icon"><i class="bi bi-${item.icon}"></i></div>
+                                <div><strong>${item.name}</strong></div>
+                            </a>
+                        `;
+                    });
+                }
+
+                // Render Customer Matches
+                if (custMatches.length > 0) {
+                    html += '<div class="search-section-title">Customers</div>';
+                    custMatches.forEach(item => {
+                        html += `
+                            <a href="/Customer/Details/${item.id}" class="search-result-item">
+                                <div class="search-result-icon"><i class="bi bi-person"></i></div>
+                                <div>
+                                    <strong>${item.name}</strong>
+                                    <div class="text-muted" style="font-size: 11px;">${item.email}</div>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+
+                // Render Invoice Matches
+                if (invMatches.length > 0) {
+                    html += '<div class="search-section-title">Invoices</div>';
+                    invMatches.forEach(item => {
+                        html += `
+                            <a href="/Invoice/Details/${item.id}" class="search-result-item">
+                                <div class="search-result-icon"><i class="bi bi-file-earmark-ruled"></i></div>
+                                <div>
+                                    <strong>${item.number}</strong>
+                                    <div class="text-muted" style="font-size: 11px;">Customer: ${item.customer} &bull; ₹${parseFloat(item.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+
+                // Empty state
+                if (navMatches.length === 0 && custMatches.length === 0 && invMatches.length === 0) {
+                    html = `<div class="text-center py-4 text-muted small"><i class="bi bi-search d-block fs-3 mb-2"></i>No results found for "${query}"</div>`;
+                }
+
+                searchResults.innerHTML = html;
+                searchResults.style.display = "block";
+            }
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

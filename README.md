@@ -1,428 +1,129 @@
-# 💰 Finance Billing Analytics Platform
+# Finance & Billing Analytics Platform
 
-## Submission Artifacts
+A web-based financial management system built with **ASP.NET Core 8**, **SQL Server**, and **Entity Framework Core** using **Clean Architecture** (Onion Architecture) guidelines.
 
-This repository includes the source and supporting deliverables expected for the Finance & Billing Analytics capstone:
+---
 
-| Category | Location |
-| --- | --- |
-| Source Code | `src/FinanceBilling.API`, `src/FinanceBilling.Web`, `src/FinanceBilling.Application`, `src/FinanceBilling.Domain`, `src/FinanceBilling.Infrastructure` |
-| Unit Tests | `tests/FinanceBilling.UnitTests` |
-| Database Scripts | `database/schema.sql`, `database/seed.sql`, EF Core migrations under `src/FinanceBilling.Infrastructure/Migrations` |
-| DevOps Assets | `.github/workflows/ci.yml`, `docker/Dockerfile`, `docker/docker-compose.yml` |
-| Documentation | `docs/architecture.md`, `docs/api.md`, `docs/copilot-log.md`, `docs/mcp-agent-concept.md` |
+## 1. System Architecture
 
-## Quick Start
+The project separates concerns by dividing the codebase into independent layers under the `src/` directory. The user interface communicates with the data store via a REST API backend.
 
-```bash
-dotnet restore FinanceBillingAnalytics.sln
-dotnet build FinanceBillingAnalytics.sln
-dotnet test FinanceBillingAnalytics.sln
+```mermaid
+graph LR
+    Screen["The Screen (Frontend MVC Portal)"] -->|1. Requests billing details| Brain["The Brain (Backend Web API)"]
+    Brain -->|2. Reads or saves records| Memory[("The Memory (SQL Database)")]
 ```
 
-Run the API:
+### Layer Breakdown
+* **FinanceBilling.Domain**: Core business entities (`Customer`, `Invoice`, `Payment`, `Notification`) and enums with no external dependencies.
+* **FinanceBilling.Application**: Service interfaces, DTOs, AutoMapper mapping profiles, validators, and core business services.
+* **FinanceBilling.Infrastructure**: EF Core `DbContext` database mapping, Fluent API configurations, generic/specialized repositories, Identity tables, and JWT token generators.
+* **FinanceBilling.API**: REST endpoints for authentication, client profiles, invoices, payments, and dashboards.
+* **FinanceBilling.Web**: The frontend Razor MVC application. Uses `HttpClient` with cookie tokens to query the API and hosts a SignalR hub.
+
+---
+
+## 2. Directory Structure
+
+```text
+FinanceBillingAnalytics/
+├── database/                           # SQL schema definition and seed scripts
+├── docker/                             # Dockerfiles and Compose configurations
+├── tests/                              # Unit testing project (xUnit)
+└── src/                                # Project Source Code
+    ├── FinanceBilling.Domain/          # Domain Models & Core Enums
+    ├── FinanceBilling.Application/     # Logic services, DTOs, and Validators
+    ├── FinanceBilling.Infrastructure/  # DbContext, Configurations, and Identity
+    ├── FinanceBilling.API/             # REST Controllers & Middleware
+    └── FinanceBilling.Web/             # MVC Views, Controllers, and Frontend Assets
+```
+
+---
+
+## 3. Database Schema & Relationships (ERD)
+
+The relational schema is configured using the EF Core Fluent API in the infrastructure layer.
+
+```mermaid
+erDiagram
+    Customers ||--o{ Invoices : "has many (1:N)"
+    Invoices ||--o{ Payments : "receives (1:N)"
+
+    Customers {
+        int Id PK
+        string CustomerCode
+        string Name
+        string Email
+        int Type "1=Individual, 2=Organization"
+    }
+    Invoices {
+        int Id PK
+        string InvoiceNumber
+        decimal Amount
+        int Status "1=Pending, 2=PartiallyPaid, 3=Paid"
+        int CustomerId FK
+    }
+    Payments {
+        int Id PK
+        int InvoiceId FK
+        decimal AmountPaid
+        datetime PaymentDate
+    }
+```
+
+### Relational Behaviors
+* **Customer to Invoices (1:N)**: Deleting a customer is restricted (`DeleteBehavior.Restrict`) if they possess billing invoices, protecting financial transaction histories. Soft deletion (`IsDeleted = 1`) is used instead.
+* **Invoice to Payments (1:N)**: Logged payments update outstanding balances. If payments equal the invoice total, the status is set to `Paid`; otherwise, it changes to `PartiallyPaid`.
+* **Logical Security Link**: Customer logins are mapped to the `Customers` table by matching the authenticated `Email` string, ensuring B2C clients can only access their personal billing records.
+
+---
+
+## 4. Key Platform Features
+
+### 4.1 Client Classification
+Customers are divided into **Individuals** (retail clients) and **Organizations** (corporate clients) using the `Type` field. The Web UI renders individuals with a blue badge and organizations with a purple badge.
+
+### 4.2 Payment Validation
+The payment service checks that a new payment amount does not exceed the outstanding balance of the target invoice, preventing overpayment errors.
+
+### 4.3 Portal Segregation
+Strict email routing rules are enforced at login:
+* **System Staff (Admins, Managers, Accountants)**: Must use an email ending in `@finance.com` to access the main administrative dashboard.
+* **Retail Customers**: Must use an email ending in `@gmail.com`, which redirects them to a restricted client portal showing only their invoices.
+
+### 4.4 Autocomplete Search & SignalR Alerts
+* **Global Search Box**: Autocomplete input in the header for instant navigation to client detail pages and specific invoices.
+* **Real-time Notifications**: Uses SignalR websockets to broadcast alerts and play an audio warning on manager dashboards when payments are logged.
+
+---
+
+## 5. Setup & Running the Project
+
+### Docker Desktop (Recommended)
+You can launch the entire containerized stack (SQL Server database, REST API, and MVC frontend) with a single command from the project root:
 
 ```bash
+docker compose -f docker/docker-compose.yml up --build -d
+```
+
+* **Web UI Portal**: `http://localhost:5077` (Default Admin: `admin@finance.com` / Password: `Admin@123`)
+* **API Swagger View**: `http://localhost:5176/swagger`
+
+### Local Command Line
+To run the services without Docker (requires local SQL Server configuration in `appsettings.json`):
+
+```bash
+# Start API (Backend)
 dotnet run --project src/FinanceBilling.API/FinanceBilling.API.csproj
-```
 
-Swagger is available at `/swagger`.
-
-## 📌 Project Overview
-
-Finance Billing Analytics Platform is a web-based financial management system developed using **ASP.NET Core 8**, **Entity Framework Core**, **SQL Server**, **MVC**, **Web API**, and **Clean Architecture** principles.
-
-The platform helps organizations efficiently manage customers, invoices, payments, and financial analytics through a secure, scalable, and maintainable architecture.
-
----
-
-# 🎯 Objectives
-
-The primary objectives of this platform are:
-
-* Customer Management
-* Invoice Management
-* Payment Management
-* Dashboard Analytics
-* Financial Reporting
-* Secure Authentication & Authorization
-
----
-
-# 🚀 Key Features
-
-### Customer Management
-
-* Create Customer
-* Update Customer
-* Delete Customer
-* View Customer Details
-* Search Customers
-
-### Invoice Management
-
-* Create Invoices
-* Update Invoices
-* Delete Invoices
-* Invoice Status Tracking
-* Customer-wise Invoice History
-
-### Payment Management
-
-* Record Payments
-* Track Payment History
-* Outstanding Balance Calculation
-* Invoice Payment Tracking
-
-### Dashboard Analytics
-
-* Total Customers
-* Total Invoices
-* Total Revenue
-* Total Payments
-* Pending Invoices
-* Monthly Revenue Reports
-
-### Security
-
-* JWT Authentication
-* Role-Based Authorization
-* Secure API Endpoints
-* Global Exception Handling
-
----
-
-# 🛠 Technologies Used
-
-| Technology            | Purpose              |
-| --------------------- | -------------------- |
-| ASP.NET Core 8        | Backend Framework    |
-| C#                    | Programming Language |
-| SQL Server            | Database             |
-| Entity Framework Core | ORM                  |
-| MVC                   | User Interface Layer |
-| Web API               | RESTful Services     |
-| AutoMapper            | Object Mapping       |
-| FluentValidation      | Request Validation   |
-| JWT Authentication    | Security             |
-| Swagger               | API Documentation    |
-| Bootstrap             | Responsive UI        |
-
----
-
-# 🏗 Architecture
-
-The application follows **Clean Architecture** principles.
-
-```text
-User
- │
- ▼
-MVC Web Application
- │
- ▼
-Web API
- │
- ▼
-Application Layer
- │
- ▼
-Infrastructure Layer
- │
- ▼
-SQL Server Database
+# Start Web (Frontend)
+dotnet run --project src/FinanceBilling.Web/FinanceBilling.Web.csproj
 ```
 
 ---
 
-# 📂 Complete Project Structure
+## 6. Project Deliverables
 
-```text
-FinanceBillingAnalytics
-│
-├── 📁 FinanceBilling.Domain
-│   │
-│   ├── 📁 Common
-│   │   └── 📄 BaseEntity.cs
-│   │
-│   ├── 📁 Entities
-│   │   ├── 📄 ApplicationUser.cs
-│   │   ├── 📄 Customer.cs
-│   │   ├── 📄 Invoice.cs
-│   │   ├── 📄 Payment.cs
-│   │   └── 📄 DashboardMetric.cs
-│   │
-│   ├── 📁 Enums
-│   │   └── 📄 InvoiceStatus.cs
-│   │
-│   └── 📁 Exceptions
-│       └── 📄 BusinessException.cs
-│
-├── 📁 FinanceBilling.Application
-│   │
-│   ├── 📁 DTOs
-│   │   │
-│   │   ├── 📁 Customer
-│   │   │   ├── 📄 CreateCustomerDto.cs
-│   │   │   ├── 📄 CustomerDto.cs
-│   │   │   └── 📄 UpdateCustomerDto.cs
-│   │   │
-│   │   ├── 📁 Invoice
-│   │   │   ├── 📄 CreateInvoiceDto.cs
-│   │   │   ├── 📄 InvoiceDto.cs
-│   │   │   └── 📄 UpdateInvoiceDto.cs
-│   │   │
-│   │   ├── 📁 Payment
-│   │   │   ├── 📄 CreatePaymentDto.cs
-│   │   │   └── 📄 PaymentDto.cs
-│   │   │
-│   │   └── 📁 Dashboard
-│   │       ├── 📄 DashboardDto.cs
-│   │       └── 📄 RevenueSummaryDto.cs
-│   │
-│   ├── 📁 Interfaces
-│   │   ├── 📄 ICustomerService.cs
-│   │   ├── 📄 IInvoiceService.cs
-│   │   ├── 📄 IPaymentService.cs
-│   │   └── 📄 IDashboardService.cs
-│   │
-│   ├── 📁 Services
-│   │   ├── 📄 CustomerService.cs
-│   │   ├── 📄 InvoiceService.cs
-│   │   ├── 📄 PaymentService.cs
-│   │   └── 📄 DashboardService.cs
-│   │
-│   ├── 📁 Validators
-│   │   ├── 📄 CustomerValidator.cs
-│   │   ├── 📄 InvoiceValidator.cs
-│   │   └── 📄 PaymentValidator.cs
-│   │
-│   └── 📁 Mappings
-│       └── 📄 AutoMapperProfile.cs
-│
-├── 📁 FinanceBilling.Infrastructure
-│   │
-│   ├── 📁 Data
-│   │   └── 📄 FinanceDbContext.cs
-│   │
-│   ├── 📁 Repositories
-│   │   │
-│   │   ├── 📁 Interfaces
-│   │   │   ├── 📄 IGenericRepository.cs
-│   │   │   ├── 📄 ICustomerRepository.cs
-│   │   │   ├── 📄 IInvoiceRepository.cs
-│   │   │   └── 📄 IPaymentRepository.cs
-│   │   │
-│   │   ├── 📄 GenericRepository.cs
-│   │   ├── 📄 CustomerRepository.cs
-│   │   ├── 📄 InvoiceRepository.cs
-│   │   └── 📄 PaymentRepository.cs
-│   │
-│   ├── 📁 Configurations
-│   │   ├── 📄 CustomerConfiguration.cs
-│   │   ├── 📄 InvoiceConfiguration.cs
-│   │   └── 📄 PaymentConfiguration.cs
-│   │
-│   ├── 📁 Identity
-│   │   ├── 📄 IdentitySeeder.cs
-│   │   └── 📄 RoleSeeder.cs
-│   │
-│   ├── 📁 Security
-│   │   └── 📄 JwtTokenGenerator.cs
-│   │
-│   └── 📄 DependencyInjection.cs
-│
-├── 📁 FinanceBilling.API
-│   │
-│   ├── 📁 Controllers
-│   │   ├── 📄 AuthController.cs
-│   │   ├── 📄 CustomerController.cs
-│   │   ├── 📄 InvoiceController.cs
-│   │   ├── 📄 PaymentController.cs
-│   │   └── 📄 DashboardController.cs
-│   │
-│   ├── 📁 Middleware
-│   │   └── 📄 ExceptionMiddleware.cs
-│   │
-│   ├── 📁 Extensions
-│   │   └── 📄 ServiceCollectionExtensions.cs
-│   │
-│   ├── 📄 Program.cs
-│   ├── 📄 appsettings.json
-│   └── 📄 appsettings.Development.json
-│
-├── 📁 FinanceBilling.Web
-│   │
-│   ├── 📁 Controllers
-│   │   ├── 📄 CustomerController.cs
-│   │   ├── 📄 InvoiceController.cs
-│   │   ├── 📄 PaymentController.cs
-│   │   └── 📄 DashboardController.cs
-│   │
-│   ├── 📁 Models
-│   │
-│   ├── 📁 Views
-│   │   ├── 📁 Customer
-│   │   ├── 📁 Invoice
-│   │   ├── 📁 Payment
-│   │   ├── 📁 Dashboard
-│   │   └── 📁 Shared
-│   │
-│   └── 📁 wwwroot
-│       ├── 📁 css
-│       ├── 📁 js
-│       └── 📁 images
-│
-└── 📄 FinanceBillingAnalytics.sln
-```
-
----
-
-# 📋 Layer Responsibilities
-
-## FinanceBilling.Domain
-
-Contains core business entities, enums, exceptions, and shared base classes. This layer contains enterprise business rules and has no dependency on other layers.
-
-## FinanceBilling.Application
-
-Contains DTOs, interfaces, services, validators, and AutoMapper profiles. Responsible for implementing application business logic and use cases.
-
-## FinanceBilling.Infrastructure
-
-Contains Entity Framework Core DbContext, repositories, database configurations, identity management, JWT implementation, and dependency injection registrations.
-
-## FinanceBilling.API
-
-Provides RESTful APIs for authentication, customer management, invoice processing, payment management, and dashboard analytics.
-
-## FinanceBilling.Web
-
-Contains MVC controllers, Razor views, models, and frontend assets that interact with the API layer.
-
----
-
-# 🗄 Database Relationships
-
-```text
-Customer
-   │
-   └── (1:N)
-         │
-         ▼
-      Invoice
-         │
-         └── (1:N)
-               │
-               ▼
-            Payment
-```
-
-### Relationship Explanation
-
-* One Customer can have multiple Invoices.
-* One Invoice can have multiple Payments.
-* Each Invoice belongs to one Customer.
-* Each Payment belongs to one Invoice.
-
----
-
-# 🔄 Project Flow
-
-```text
-User
- │
- ▼
-View
- │
- ▼
-Controller
- │
- ▼
-API
- │
- ▼
-Service
- │
- ▼
-Repository
- │
- ▼
-DbContext
- │
- ▼
-SQL Server
- │
- ▼
-Response
-```
-
----
-
-# 🔐 Authentication & Authorization
-
-The platform uses JWT Authentication for securing APIs.
-
-### Features
-
-* User Registration
-* User Login
-* JWT Token Generation
-* Role-Based Authorization
-* Secure API Access
-* Authentication Middleware
-
----
-
-# 📖 API Documentation
-
-Swagger is integrated for API testing and API documentation.
-
-```url
-https://localhost:5001/swagger
-```
-
----
-
-# ✅ Advantages of Clean Architecture
-
-### Separation of Concerns
-
-Each layer has a dedicated responsibility.
-
-### Maintainability
-
-Code is easier to update and maintain.
-
-### Scalability
-
-New features can be added with minimal impact on existing modules.
-
-### Reusability
-
-Business logic can be reused across multiple applications.
-
-### Testability
-
-Supports unit testing and integration testing.
-
----
-
-# 📈 Future Enhancements
-
-* Email Notifications
-* PDF Invoice Generation
-* Export Reports to Excel
-* Advanced Dashboard Charts
-* Audit Logging
-* Multi-Tenant Architecture
-* Payment Gateway Integration
-* Real-Time Notifications
-
----
-
-# 👨‍💻 Author
-
-**Finance Billing Analytics Platform**
-
-Built with ASP.NET Core 8, Entity Framework Core, SQL Server, MVC, Web API, JWT Authentication, and Clean Architecture principles.
+Detailed project guides and documents are available:
+* **Printable Technical Guide (PDF)**: [Capstone_Project_Documentation.pdf](./Capstone_Project_Documentation.pdf)
+* **Markdown Technical Guide**: [Capstone_Project_Documentation.md](./Capstone_Project_Documentation.md)
